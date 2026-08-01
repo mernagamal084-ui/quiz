@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بنك الأسئلة والتطبيقات</title>
+    <style>
+        :root {
+            --bg-color: #0369a0;
+            --card-bg: #111827;
+            --border-color: #1d185f;
+            --option-bg: #1f2937;
+            --option-hover: #374151;
+            --correct-bg: #064e3b;
+            --correct-border: #10b981;
+            --wrong-bg: #7f1d1d;
+            --wrong-border: #ef4444;
+            --text-color: #f9fafb;
+            --text-muted: #9ca3af;
+            --accent-green: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            width: 100%;
+            max-width: 520px;
+            background-color: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.35);
+            position: relative;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .explanation-btn {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+            transition: transform 0.2s;
+        }
+
+        .explanation-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .quiz-tag {
+            background-color: #881337;
+            color: #fecdd3;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            border: 1px solid #f43f5e;
+            font-weight: bold;
+        }
+
+        .question-header {
+            margin-bottom: 24px;
+            text-align: right;
+        }
+
+        .question-title {
+            font-size: 19px;
+            font-weight: bold;
+            line-height: 1.6;
+            color: #ffffff;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .option-item {
+            background-color: var(--option-bg);
+            border: 1px solid #374151;
+            border-radius: 12px;
+            padding: 14px 18px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+        }
+
+        .option-item:hover:not(.disabled) {
+            background-color: var(--option-hover);
+            border-color: #6b7280;
+        }
+
+        .option-item.correct {
+            background-color: var(--correct-bg) !important;
+            border-color: var(--correct-border) !important;
+            color: #a7f3d0;
+            font-weight: bold;
+        }
+
+        .option-item.wrong {
+            background-color: var(--wrong-bg) !important;
+            border-color: var(--wrong-border) !important;
+            color: #fecaca;
+        }
+
+        .option-item.disabled {
+            cursor: default;
+        }
+
+        .explanation-box {
+            display: none;
+            background-color: #1f2937;
+            border-right: 4px solid var(--accent-green);
+            border-radius: 8px;
+            padding: 14px;
+            margin-top: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #e5e7eb;
+        }
+
+        .explanation-box.show {
+            display: block;
+        }
+
+        .nav-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid #1f2937;
+        }
+
+        .nav-btn {
+            background-color: #374151;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background-color: #4b5563;
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div class="top-bar">
+        <button class="explanation-btn" onclick="toggleExplanation()">💡 تفسير</button>
+        <span class="quiz-tag" id="tagText">📌 اختبار</span>
+    </div>
+
+    <div class="question-header">
+        <div class="question-title" id="questionText"></div>
+    </div>
+
+    <div class="options-list" id="optionsContainer"></div>
+
+    <div class="explanation-box" id="explanationBox"></div>
+
+    <div class="nav-controls">
+        <button class="nav-btn" id="prevBtn" onclick="prevQuestion()">السابق</button>
+        <span style="font-size: 15px; color: var(--text-muted); font-weight: bold;" id="progressText"></span>
+        <button class="nav-btn" id="nextBtn" onclick="nextQuestion()">التالي</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // أسئلة أكمل المثل
+        { question: "أكمل المثل: الصاحب ......", options: ["ساحب", "صادق", "غالب", "ناصح"], correct: 0, explanation: "إكمال المثل الصحيح هو: 'الصاحب ساحب'." },
+        { question: "أكمل المثل: من زرع ......", options: ["حصد", "أكل", "نجح", "استراح"], correct: 0, explanation: "إكمال المثل الصحيح هو: 'من زرع حصد'." },
+        { question: "أكمل المثل: خير الكلام ......", options: ["ما قل ودل", "ما طال وفهم", "ما كثر وحسن", "ما كتب وقرئ"], correct: 0, explanation: "إكمال المثل الصحيح هو: 'خير الكلام ما قل ودل'." },
+        { question: "أكمل المثل: في التأني ......", options: ["السلامة", "الندامة", "الراحة", "الفوز"], correct: 0, explanation: "إكمال المثل الصحيح هو: 'في التأني السلامة'." },
+        { question: "أكمل المثل: من جد ......", options: ["وجد", "زرع", "نام", "حصد"], correct: 0, explanation: "إكمال المثل الصحيح هو: 'من جد وجد'." },
+        { question: "أكمل المثل: الطيور على أشكالها ......", options: ["تقع", "تطير", "تجتمع", "تغرد"], correct: 0, explanation: "إكمال المثل الصحيح هو: 'الطيور على أشكالها تقع'." },
+        { question: "أكمل المثل: باب النجار ......", options: ["مخلع", "مكسور", "مفتوح", "خشب"], correct: 0, explanation: "إكمال المثل الصحيح هو: 'باب النجار مخلع'." },
+        { question: "أكمل المثل: عصفور في اليد ......", options: ["ولا عشرة على الشجرة", "خير من طائر", "أفضل من اثنين", "يحلق بعيداً"], correct: 0, explanation: "إكمال المثل الصحيح هو: 'عصفور في اليد ولا عشرة على الشجرة'." },
+
+        // أسئلة ترتيب الحروف
+        { question: "رتب الحروف لتكوين كلمة صحيحة: (ب ا س ك)", options: ["كتاب", "كاتب", "مكتب", "سحاب"], correct: 0, explanation: "الترتيب الصحيح للحروف (ب ا س ك) هو: كتاب." },
+        { question: "رتب الحروف لتكوين كلمة صحيحة: (ة ا ي ح)", options: ["حياء", "حياة", "حية", "حاوية"], correct: 1, explanation: "الترتيب الصحيح للحروف (ة ا ي ح) هو: حياة." },
+        { question: "رتب الحروف لتكوين كلمة صحيحة: (ة ب ح م)", options: ["مرحبة", "محبة", "حبة", "مكتبة"], correct: 1, explanation: "الترتيب الصحيح للحروف (ة ب ح م) هو: محبة." },
+        { question: "رتب الحروف لتكوين كلمة صحيحة: (م ا ل س)", options: ["سالم", "سلم", "سلام", "مسلم"], correct: 2, explanation: "الترتيب الصحيح للحروف (م ا ل س) هو: سلام." },
+        { question: "رتب الحروف لتكوين كلمة صحيحة: (ع و س ي)", options: ["عيسى", "يسوع", "سريع", "وسيم"], correct: 1, explanation: "الترتيب الصحيح للحروف (ع و س ي) هو: يسوع." },
+        { question: "رتب الحروف لتكوين كلمة صحيحة: (ة س ي ن ك)", options: ["سكنية", "كنيسة", "سفينة", "مسكن"], correct: 1, explanation: "الترتيب الصحيح للحروف (ة س ي ن ك) هو: كنيسة." },
+        { question: "رتب الحروف لتكوين كلمة صحيحة: (ح ي س م ل ا)", options: ["المسيح", "المسح", "السياح", "المسامح"], correct: 0, explanation: "الترتيب الصحيح للحروف (ح ي س م ل ا) هو: المسيح." },
+        { question: "رتب الحروف لتكوين كلمة صحيحة: (ل ي ج ن إ)", options: ["جيل", "إنجيل", "أناجيل", "نجيل"], correct: 1, explanation: "الترتيب الصحيح للحروف (ل ي ج ن إ) هو: إنجيل." },
+        { question: "رتب الحروف لتكوين كلمة صحيحة: (ة ل ا ص)", options: ["صلة", "أصل", "صلاة", "صالون"], correct: 2, explanation: "الترتيب الصحيح للحروف (ة ل ا ص) هو: صلاة." },
+        { question: "رتب الحروف لتكوين كلمة صحيحة: (د ي م ع ت)", options: ["سعيد", "تعميد", "معبد", "تلميذ"], correct: 1, explanation: "الترتيب الصحيح للحروف (د ي م ع ت) هو: تعميد." },
+
+        // أسئلة دينية - سهلة
+        { question: "كم عدد الأناجيل؟", options: ["3", "4", "5", "6"], correct: 1, explanation: "الأناجيل الأربعة القانونية هي: متى، مرقس، لوقا، ويوحنا." },
+        { question: "من الذي بنى الفلك؟", options: ["إبراهيم", "موسى", "نوح", "يوسف"], correct: 2, explanation: "أمر الله نوحاً ببناء الفلك لخلاص عائلته." },
+        { question: "من ابتلع الحوت؟", options: ["بطرس", "يونان", "بولس", "إيليا"], correct: 1, explanation: "أعد الرب حوتاً عظيماً لابتلاع يونان النبي وبقي في بطنه 3 أيام." },
+        { question: "من أول تلميذ دعا إليه الرب يسوع؟", options: ["بطرس", "أندراوس", "يوحنا", "متى"], correct: 1, explanation: "كان أندراوس أخو بطرس هو أول من تبع يسوع." },
+        { question: "أين وُلد السيد المسيح؟", options: ["الناصرة", "أورشليم", "بيت لحم", "أريحا"], correct: 2, explanation: "وُلد السيد المسيح في مدينة بيت لحم اليهودية." },
+        
+        // أسئلة دينية - متوسطة
+        { question: "كم يوم صام السيد المسيح؟", options: ["30", "40", "50", "7"], correct: 1, explanation: "صام السيد المسيح 40 يوماً و40 ليلة في البرية." },
+        { question: "من الذي أنكر المسيح ثلاث مرات؟", options: ["يوحنا", "بطرس", "توما", "يعقوب"], correct: 1, explanation: "أنكر بطرس معرفته بالمسيح ثلاث مرات قبل أن يصيح الديك." },
+        { question: "كم رغيفًا كان مع الغلام في معجزة إشباع الجموع؟", options: ["2", "5", "7", "12"], correct: 1, explanation: "كان مع الغلام 5 أرغفة شعير وسماكتان." },
+        { question: "من هو العشار الذي صعد على شجرة؟", options: ["متى", "زكا", "برنابا", "نيقوديموس"], correct: 1, explanation: "صعد زكا العشار على شجرة جميز ليرى يسوع لأنه كان قصير القامة." },
+        { question: "من الذي شق البحر الأحمر بعصا الرب؟", options: ["يشوع", "موسى", "هارون", "صموئيل"], correct: 1, explanation: "ضرب موسى النبي البحر بعصاه فأنشق وعبر شعب إسرائيل." },
+        
+        // أسئلة دينية - صعبة
+        { question: "من الذي حل محل يهوذا الإسخريوطي؟", options: ["برنابا", "متياس", "مرقس", "تيطس"], correct: 1, explanation: "تم اختيار متياس الرسول بالقرعة ليحل محل يهوذا الإسخريوطي." },
+        { question: "من كتب سفر الرؤيا؟", options: ["بولس", "يوحنا", "بطرس", "لوقا"], correct: 1, explanation: "كتب يوحنا اللاهوتي والحبيب سفر الرؤيا في جزيرة بطمس." },
+        { question: "في أي مدينة دُعي التلاميذ 'مسيحيين' أول مرة؟", options: ["أورشليم", "أنطاكية", "روما", "أفسس"], correct: 1, explanation: "دُعي التلاميذ مسيحيين أول مرة في أنطاكية." },
+        { question: "كم يوم بقي لعازر في القبر قبل أن يقيمه يسوع؟", options: ["يومين", "ثلاثة", "أربعة", "خمسة"], correct: 2, explanation: "بقي لعازر أربعة أيام في القبر قبل إقامته." },
+        { question: "من قال: 'أما أنا وبيتي فنعبد الرب'؟", options: ["داود", "يشوع", "سليمان", "صموئيل"], correct: 1, explanation: "قالها يشوع بن نون في خطابه الوداعي لشعب إسرائيل." },
+        
+        // أسئلة عامة - سهلة
+        { question: "كم عدد قارات العالم؟", options: ["5", "6", "7", "8"], correct: 2, explanation: "قارات العالم الـ 7 هي: آسيا، أفريقيا، أوروبا، أمريكا الشمالية، أمريكا الجنوبية، أستراليا، وأنتركتيكا." },
+        { question: "ما أكبر كوكب في المجموعة الشمسية؟", options: ["الأرض", "المشتري", "زحل", "المريخ"], correct: 1, explanation: "كوكب المشتري هو أكبر كواكب المجموعة الشمسية حجماً وكتلة." },
+        { question: "ما أسرع حيوان بري؟", options: ["الأسد", "الفهد", "النمر", "الغزال"], correct: 1, explanation: "الفهد هو أسرع الحيوانات البرية." },
+        { question: "كم عدد أيام السنة؟", options: ["360", "365", "366", "364"], correct: 1, explanation: "تتكون السنة الشمسية البسيطة من 365 يوماً." },
+        { question: "ما عاصمة مصر؟", options: ["الإسكندرية", "القاهرة", "الجيزة", "أسوان"], correct: 1, explanation: "القاهرة هي عاصمة جمهورية مصر العربية." },
+        
+        // أسئلة عامة - متوسطة
+        { question: "أي عضو في جسم الإنسان يضخ الدم؟", options: ["الرئة", "القلب", "الكبد", "المخ"], correct: 1, explanation: "القلب هو العضو المسؤول عن ضخ الدم لكل الجسم." },
+        { question: "ما أكبر محيط في العالم؟", options: ["الأطلسي", "الهادئ", "الهندي", "المتجمد الشمالي"], correct: 1, explanation: "المحيط الهادئ هو أكبر المحيطات مساحة." },
+        { question: "ما الغاز الذي نتنفسه؟", options: ["ثاني أكسيد الكربون", "الأكسجين", "النيتروجين", "الهيدروجين"], correct: 1, explanation: "الأكسجين هو الغاز الضروري للتنفس." },
+        { question: "كم عدد ألوان قوس قزح؟", options: ["5", "6", "7", "8"], correct: 2, explanation: "يتكون قوس قزح من 7 ألوان." },
+        { question: "أي حيوان يُعرف بسفينة الصحراء؟", options: ["الحصان", "الجمل", "الحمار", "اللاما"], correct: 1, explanation: "يُلقب الجمل بسفينة الصحراء لتحمله الجوع والعطش." }
+    ];
+
+    let currentIndex = 0;
+    let selectedAnswers = {};
+
+    function loadQuestion(index) {
+        const q = questions[index];
+        document.getElementById("questionText").innerText = `س${index + 1} / ${questions.length} — ${q.question}`;
+        document.getElementById("progressText").innerText = `${index + 1} / ${questions.length}`;
+
+        const optionsContainer = document.getElementById("optionsContainer");
+        optionsContainer.innerHTML = "";
+
+        const labels = ["أ", "ب", "ج", "د"];
+        const hasAnswered = selectedAnswers.hasOwnProperty(index);
+        const userAnswer = selectedAnswers[index];
+
+        q.options.forEach((opt, optIdx) => {
+            const optDiv = document.createElement("div");
+            optDiv.className = "option-item";
+            optDiv.innerText = `${labels[optIdx]}) ${opt}`;
+
+            if (hasAnswered) {
+                optDiv.classList.add("disabled");
+                if (optIdx === q.correct) {
+                    optDiv.classList.add("correct");
+                }
+                if (userAnswer === optIdx && optIdx !== q.correct) {
+                    optDiv.classList.add("wrong");
+                }
+            } else {
+                optDiv.onclick = () => selectOption(index, optIdx);
+            }
+            optionsContainer.appendChild(optDiv);
+        });
+
+        const expBox = document.getElementById("explanationBox");
+        expBox.classList.remove("show");
+        expBox.innerHTML = `<strong>✅ الإجابة الصحيحة:</strong> ${labels[q.correct]}) ${q.options[q.correct]}<br><br>${q.explanation}`;
+
+        document.getElementById("prevBtn").disabled = (index === 0);
+        document.getElementById("nextBtn").disabled = (index === questions.length - 1);
+    }
+
+    function selectOption(qIdx, optIdx) {
+        selectedAnswers[qIdx] = optIdx;
+        loadQuestion(qIdx);
+    }
+
+    function toggleExplanation() {
+        const expBox = document.getElementById("explanationBox");
+        expBox.classList.toggle("show");
+    }
+
+    function nextQuestion() {
+        if (currentIndex < questions.length - 1) {
+            currentIndex++;
+            loadQuestion(currentIndex);
+        }
+    }
+
+    function prevQuestion() {
+        if (currentIndex > 0) {
+            currentIndex--;
+            loadQuestion(currentIndex);
+        }
+    }
+
+    window.onload = () => loadQuestion(0);
+</script>
+
+</body>
+</html>
+
+```
